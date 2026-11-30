@@ -33,6 +33,9 @@ yarn-error.*
 # local env files
 .env*.local
 
+# local OpenCode config (contains Figma API key)
+opencode.json
+
 # typescript
 *.tsbuildinfo
 
