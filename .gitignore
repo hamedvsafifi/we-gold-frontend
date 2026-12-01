@@ -32,6 +32,7 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
 
 # local OpenCode config (contains Figma API key)
 opencode.json
