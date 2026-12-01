@@ -1,5 +1,6 @@
-import { MoreVertical, Plus, RotateCcw, Search, X } from 'lucide-react-native';
+import { MoreVertical, Plus, RotateCcw, Search, UserRound, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
   FlatList,
@@ -457,6 +458,22 @@ export default function CustomersScreen() {
     const paymentStatus = plan?.currentLedger?.paymentStatus ?? 'booked';
     const paymentColor = PAYMENT_COLORS[paymentStatus];
     const paymentBackground = PAYMENT_BADGE_BACKGROUNDS[paymentStatus];
+    const profileName = (item as CustomerWithActivePlan & { ownerName?: string | null }).ownerName
+      ?? owners.find((owner) => owner.id === item.ownerId)?.name;
+    const tagLabel = item.deletedAt
+      ? `Archived${(item as CustomerWithActivePlan & { archivedFromOwnerName?: string | null }).archivedFromOwnerName ? ` • ${(item as CustomerWithActivePlan & { archivedFromOwnerName?: string | null }).archivedFromOwnerName}` : ''}`
+      : item.ownerId != null
+        ? profileName ?? 'Profile'
+        : item.customerType === 'trader_customer'
+          ? 'External (Trader)'
+          : 'Lead';
+    const tagStyle = item.deletedAt
+      ? styles.profileTagArchived
+      : item.ownerId != null
+        ? styles.profileTagOwner
+        : item.customerType === 'trader_customer'
+          ? styles.profileTagExternal
+          : styles.profileTagLead;
 
     return (
       <View style={styles.card}>
@@ -465,6 +482,15 @@ export default function CustomersScreen() {
             <Text style={styles.customerName} numberOfLines={1}>
               {item.name}
             </Text>
+            <Pressable
+              style={[styles.profileTag, tagStyle]}
+              disabled={item.deletedAt != null || item.ownerId == null}
+              onPress={() => item.ownerId != null && router.push(`/profile/${item.ownerId}` as never)}
+              accessibilityRole={item.ownerId != null && !item.deletedAt ? 'button' : undefined}
+            >
+              {item.ownerId != null && !item.deletedAt ? <UserRound size={12} color="#C4B5FD" /> : null}
+              <Text style={styles.profileTagText} numberOfLines={1}>{tagLabel}</Text>
+            </Pressable>
             <View style={styles.phoneRow}>
               <Text style={styles.customerPhone} numberOfLines={1}>
                 {item.phoneNumber}
@@ -714,6 +740,11 @@ export default function CustomersScreen() {
                     <View style={styles.cardTopRow}>
                       <View style={styles.cardIdentity}>
                         <Text style={styles.customerName}>{arch.name}</Text>
+                        <View style={[styles.profileTag, styles.profileTagArchived]}>
+                          <Text style={styles.profileTagText} numberOfLines={1}>
+                            Archived{arch.archivedFromOwnerId != null ? ` • ${owners.find((owner) => owner.id === arch.archivedFromOwnerId)?.name ?? ''}` : ''}
+                          </Text>
+                        </View>
                         <Text style={styles.customerPhone}>
                           {arch.phoneNumber}
                         </Text>
@@ -1484,6 +1515,39 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: colors.textPrimary,
+  },
+  profileTag: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    maxWidth: '100%',
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  profileTagOwner: {
+    backgroundColor: 'rgba(139, 92, 246, 0.16)',
+    borderColor: 'rgba(139, 92, 246, 0.5)',
+  },
+  profileTagArchived: {
+    backgroundColor: colors.cardHeader,
+    borderColor: colors.border,
+  },
+  profileTagExternal: {
+    backgroundColor: 'rgba(234, 179, 8, 0.14)',
+    borderColor: 'rgba(234, 179, 8, 0.45)',
+  },
+  profileTagLead: {
+    backgroundColor: colors.cardHeader,
+    borderColor: colors.border,
+  },
+  profileTagText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.textSecondary,
   },
   phoneRow: {
     flexDirection: 'row',
